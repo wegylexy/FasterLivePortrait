@@ -98,7 +98,11 @@ def main(args):
                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-"]
     if video_has_audio(args.dri_video):
         enc_args += ["-i", args.dri_video, "-map", "0:v", "-map", "1:a", "-c:a", "copy", "-shortest"]
-    enc_args += ["-c:v", "h264_nvenc", "-rc", "cbr", "-b:v", "1M", "-pix_fmt", "yuv420p", vsave_final]
+    # av1_nvenc needs an RTX 40 or newer: set VIDEO_ENCODER=h264_nvenc on older GPUs.
+    # VIDEO_BITRATE: the output is chroma-keyed downstream, so lower it only after checking the edges.
+    enc_args += ["-c:v", os.environ.get("VIDEO_ENCODER", "av1_nvenc"), "-rc", "cbr",
+                 "-b:v", os.environ.get("VIDEO_BITRATE", "1M"),
+                 "-pix_fmt", "yuv420p", vsave_final]
     print(f"encoding: {' '.join(enc_args)}", flush=True)
     enc = subprocess.Popen(enc_args, stdin=subprocess.PIPE)
 
